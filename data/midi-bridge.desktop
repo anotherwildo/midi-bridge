@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=MIDI Bridge
+GenericName=MIDI Router
+Comment=Connect MIDI controllers to synths
+Exec=midi-bridge
+Icon=midi-bridge
+Terminal=false
+Categories=AudioVideo;Audio;Midi;Qt;
+Keywords=midi;router;patchbay;aconnect;controller;synth;
+StartupWMClass=midi-bridge
