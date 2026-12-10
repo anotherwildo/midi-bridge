@@ -28,7 +28,7 @@ PipeWire.
 - An activity light for each connection, a **Panic** button (all notes off),
   a system tray icon and an optional start at login.
 
-## Install (Fedora)
+## Install from the download (Fedora, Debian/Ubuntu or Arch)
 
 Download the zip from [williammaitland.net/apps.html](https://williammaitland.net/apps.html#midi-bridge), or clone this repo:
 
@@ -76,6 +76,22 @@ Project layout: `midibridge/engine.py` (ALSA), `midibridge/transform.py`
 ## License
 
 MIT
+
+## Install on Debian, Ubuntu or Arch
+
+**Debian 13 and Ubuntu 26.04:** add the apt repository once, then install as usual. Updates come with `sudo apt upgrade`.
+
+```bash
+sudo curl -fsSLo /etc/apt/keyrings/wildo-apps.gpg https://anotherwildo.github.io/packages/wildo-apps.gpg
+sudo curl -fsSLo /etc/apt/sources.list.d/wildo-apps.sources https://anotherwildo.github.io/packages/wildo-apps.sources
+sudo apt update
+sudo apt install midi-bridge
+```
+
+**Arch Linux:** from the AUR, for example `yay -S midi-bridge`.
+
+These packages are built from this repository's release tags by
+[anotherwildo/packages](https://github.com/anotherwildo/packages).
 
 ## Install from Copr (Fedora)
 
