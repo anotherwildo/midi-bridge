@@ -19,4 +19,4 @@ midi-bridge = "midibridge.gui:main"
 packages = ["midibridge"]
 
 [tool.setuptools.package-data]
-midibridge = ["icons/*.svg"]
+midibridge = ["support/*.png", "icons/*.svg"]
