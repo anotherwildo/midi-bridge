@@ -1,10 +1,12 @@
 [build-system]
-requires = ["setuptools>=64"]
-build-backend = "setuptools.build_meta"
+# The routing core is Rust (core/, shared with Ouroboros Studio); maturin
+# builds it into the midibridge._core module alongside the Python app.
+requires = ["maturin>=1.5,<2"]
+build-backend = "maturin"
 
 [project]
 name = "midi-bridge"
-version = "0.1.0"
+version = "0.2.0"
 description = "Connect MIDI controllers to synths on Linux (ALSA / PipeWire), with optional filtering, channel remap and transpose."
 readme = "README.md"
 urls = { Homepage = "https://williammaitland.net/apps.html#midi-bridge", Source = "https://github.com/anotherwildo/midi-bridge" }
@@ -15,8 +17,9 @@ dependencies = ["alsa-midi>=1.0", "PySide6>=6.5"]
 [project.gui-scripts]
 midi-bridge = "midibridge.gui:main"
 
-[tool.setuptools]
-packages = ["midibridge"]
-
-[tool.setuptools.package-data]
-midibridge = ["support/*.png", "icons/*.svg"]
+[tool.maturin]
+manifest-path = "python/Cargo.toml"
+module-name = "midibridge._core"
+python-packages = ["midibridge"]
+include = [{ path = "midibridge/support/*.png", format = "wheel" }, { path = "midibridge/icons/*.svg", format = "wheel" }]
+exclude = ["**/__pycache__/**"]

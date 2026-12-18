@@ -38,7 +38,8 @@ cd midi-bridge
 ./install.sh
 ```
 
-The script installs `python3-pyside6` with dnf. It then puts the app in
+The script installs `python3-pyside6` and Rust (`cargo`, to build the routing
+core) with your package manager. It then puts the app in
 `~/.local/share/midi-bridge` and adds a **MIDI Bridge** entry to the
 application menu. If needed, it also loads the `snd-seq` kernel module. To
 remove the app, run `./uninstall.sh`.
@@ -46,8 +47,9 @@ remove the app, run `./uninstall.sh`.
 To run it from the source folder without installing:
 
 ```bash
-sudo dnf install python3-pyside6
-pip install --user alsa-midi
+sudo dnf install python3-pyside6 cargo
+pip install --user alsa-midi maturin
+maturin develop --release      # builds the Rust core into midibridge/_core
 python3 -m midibridge          # real MIDI
 python3 -m midibridge --demo   # fake devices, to try the interface
 ```
@@ -66,12 +68,19 @@ python3 -m midibridge --demo   # fake devices, to try the interface
 ## Development
 
 ```bash
-pip install pytest && python3 -m pytest
+pip install pytest maturin && maturin develop --release && python3 -m pytest
+cargo test -p midi-bridge-core
 ```
 
-Project layout: `midibridge/engine.py` (ALSA), `midibridge/transform.py`
-(event processing, no ALSA calls), `midibridge/gui.py` (Qt) and
-`midibridge/model.py` (saved routes).
+Project layout: `core/` is **midi-bridge-core**, the routing and message
+processing in Rust (channel filter and remap, transpose, velocity, message
+filters, matching note-offs), working on raw MIDI bytes with no ALSA or UI
+code. `python/` builds it into the `midibridge._core` module. Ouroboros
+Studio's MIDI page uses the same crate, so both route MIDI the same way, and it
+builds on macOS and iOS too.
+
+`midibridge/engine.py` (ALSA), `midibridge/transform.py` (hands each message to
+the core), `midibridge/gui.py` (Qt) and `midibridge/model.py` (saved routes).
 
 ## License
 
