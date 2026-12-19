@@ -1,6 +1,6 @@
 # Built on Fedora Copr. The version comes from pyproject.toml (see .copr/Makefile);
 # the fallback below is only used for a manual rpmbuild.
-%global fallback_version 0.1.0
+%global fallback_version 0.2.0
 
 Name:           midi-bridge
 Version:        %{?pkg_version}%{!?pkg_version:%{fallback_version}}
@@ -11,8 +11,13 @@ License:        MIT
 URL:            https://github.com/anotherwildo/midi-bridge
 Source0:        %{name}-%{version}.tar.gz
 
-BuildArch:      noarch
+# The routing core is Rust (core/, shared with Ouroboros Studio), built by
+# maturin into midibridge._core; crates download during the build, as for
+# Ouroboros, so the Copr project needs networking on.
+%global debug_package %{nil}
 BuildRequires:  python3-devel
+BuildRequires:  cargo
+BuildRequires:  rust
 BuildRequires:  desktop-file-utils
 BuildRequires:  python3dist(pytest)
 
@@ -51,5 +56,8 @@ export QT_QPA_PLATFORM=offscreen
 %{_datadir}/icons/hicolor/scalable/apps/midi-bridge.svg
 
 %changelog
+* Fri Dec 18 2026 anotherwildo - 0.2.0-1
+- Route processing moves to midi-bridge-core (Rust), shared with Ouroboros Studio
+
 * Wed Dec 09 2026 anotherwildo - 0.1.0-1
 - First RPM package, built on Fedora Copr

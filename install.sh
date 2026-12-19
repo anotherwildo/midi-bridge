@@ -12,13 +12,13 @@ VENV="$APPDIR/venv"
 # environment below instead.)
 install_system_packages() {
   if command -v dnf >/dev/null; then
-    sudo dnf install -y python3 python3-pip python3-pyside6 alsa-lib
+    sudo dnf install -y python3 python3-pip python3-pyside6 alsa-lib cargo
   elif command -v apt-get >/dev/null; then
     sudo apt-get update -q
-    sudo apt-get install -y python3-venv python3-pip
+    sudo apt-get install -y python3-venv python3-pip cargo
     for p in python3-pyside6.qtwidgets; do sudo apt-get install -y "$p" 2>/dev/null || true; done
   elif command -v pacman >/dev/null; then
-    sudo pacman -S --needed --noconfirm python python-pip pyside6 alsa-lib
+    sudo pacman -S --needed --noconfirm python python-pip pyside6 alsa-lib rust
   else
     echo "Couldn't find dnf, apt or pacman. Install Python 3 with venv and pip yourself, then run this again."
   fi

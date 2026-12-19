@@ -41,7 +41,7 @@ jobs:
 
       - name: Install and smoke-test
         run: |
-          dnf -y install rb/RPMS/noarch/*.rpm
+          dnf -y install rb/RPMS/*/*.rpm
           rpm -qi midi-bridge
           python3 -c "import midibridge"
           test -x /usr/bin/midi-bridge
@@ -52,4 +52,4 @@ jobs:
           name: midi-bridge-rpm
           path: |
             out/*.src.rpm
-            rb/RPMS/noarch/*.rpm
+            rb/RPMS/*/*.rpm

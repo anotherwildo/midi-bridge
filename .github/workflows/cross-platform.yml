@@ -1,0 +1,42 @@
+# midi-bridge-core on Linux and macOS, an iOS compile check, and the Python
+# app's tests running through the compiled core.
+name: Cross-platform
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  core:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test -p midi-bridge-core --release
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - run: cargo build -p midi-bridge-core --release --target aarch64-apple-ios
+
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y libasound2-dev
+      - run: |
+          python -m venv .venv
+          .venv/bin/pip install maturin pytest alsa-midi
+          .venv/bin/maturin develop --release
+          .venv/bin/python -m pytest -q tests

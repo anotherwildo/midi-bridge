@@ -14,11 +14,11 @@ from __future__ import annotations
 import threading
 from dataclasses import dataclass
 
-from alsa_midi import (ALSAError, ControlChangeEvent, PortCaps, PortType,
-                       SequencerClient)
+from alsa_midi import (ALSAError, ControlChangeEvent, MidiBytesEvent, PortCaps,
+                       PortType, SequencerClient)
 
 from .model import APP_NAME, PortRef, Route
-from .transform import process
+from .transform import Processor, process
 
 IN_CAPS = PortCaps.WRITE | PortCaps.SUBS_WRITE
 OUT_CAPS = PortCaps.READ | PortCaps.SUBS_READ
@@ -49,7 +49,7 @@ class _Processed:
         self.route = route
         self.inp = inp
         self.out = out
-        self.held: dict = {}
+        self.proc = Processor()
         self.src_addr: tuple[int, int] | None = None
         self.dst_addr: tuple[int, int] | None = None
 
@@ -154,7 +154,7 @@ class Engine:
         dests = {d for _, d in self._direct.values()}
         with self._lock:
             for pr in self._processed.values():
-                pr.held.clear()
+                pr.proc.clear()
                 if pr.dst_addr:
                     dests.add(pr.dst_addr)
             for d in dests:
@@ -231,7 +231,8 @@ class Engine:
     def _loop(self) -> None:
         while self._running:
             try:
-                ev = self.client.event_input(timeout=0.1)
+                # raw MIDI bytes, for midi-bridge-core
+                ev = self.client.event_input(prefer_bytes=True, timeout=0.1)
             except ALSAError:
                 continue
             if ev is None or ev.dest is None:
@@ -243,9 +244,9 @@ class Engine:
                     self.activity[a] = self.activity.get(a, 0) + 1
                 continue
             pr = self._by_inport.get(port_id)
-            if pr is None:
+            if pr is None or not isinstance(ev, MidiBytesEvent):
                 continue
-            out = process(ev, pr.route.processing, pr.held)
+            out = process(ev, pr.route.processing, pr.proc)
             if out is None:
                 continue
             with self._lock:
