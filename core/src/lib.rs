@@ -161,7 +161,8 @@ pub struct Processor {
 
 impl Processor {
     pub fn new() -> Self {
-        Self::default()
+        // room for every note on a keyboard at once, so the table never grows mid-performance
+        Self { held: HashMap::with_capacity(256) }
     }
 
     /// Forget held notes (after "panic").
@@ -175,37 +176,45 @@ impl Processor {
 
     /// One complete MIDI message in, the message to send out (or None to drop it).
     pub fn process(&mut self, msg: &[u8], p: &Processing) -> Option<Vec<u8>> {
-        let &status = msg.first()?;
+        let mut out = msg.to_vec();
+        self.process_in_place(&mut out, p).then_some(out)
+    }
+
+    /// The same, changing the message where it is (processing never changes a
+    /// message's length). Returns false to drop it. Doesn't allocate once the
+    /// held-note table has grown to the notes held at once, so a real-time
+    /// audio thread can call it.
+    pub fn process_in_place(&mut self, out: &mut [u8], p: &Processing) -> bool {
+        let Some(&status) = out.first() else { return false };
         let k = kind(status);
         let channel_msg = status < 0xF0;
         let ch = status & 0x0F;
         if channel_msg && p.in_channel != 0 && ch != p.in_channel - 1 {
-            return None;
+            return false;
         }
         if !passes_filter(k, p) {
-            return None;
+            return false;
         }
-        let mut out = msg.to_vec();
         if channel_msg && p.out_channel != 0 {
             out[0] = (status & 0xF0) | ((p.out_channel - 1) & 0x0F);
         }
         let out_ch = out[0] & 0x0F;
         match k {
-            Kind::NoteOn | Kind::NoteOff if msg.len() >= 3 => {
-                let note = msg[1];
-                let vel = msg[2];
+            Kind::NoteOn | Kind::NoteOff if out.len() >= 3 => {
+                let note = out[1];
+                let vel = out[2];
                 let is_off = k == Kind::NoteOff || vel == 0;
                 if is_off {
                     if let Some((mc, mn)) = self.held.remove(&(ch, note)) {
                         out[0] = (out[0] & 0xF0) | mc;
                         out[1] = mn;
-                        return Some(out);
+                        return true;
                     }
                     // an unknown note-off: transpose it anyway, best effort
                 }
                 let n = note as i32 + p.transpose;
                 if !(0..=127).contains(&n) {
-                    return None;
+                    return false;
                 }
                 out[1] = n as u8;
                 if !is_off {
@@ -218,17 +227,17 @@ impl Processor {
                     out[2] = v.clamp(1, 127) as u8;
                     self.held.insert((ch, note), (out_ch, out[1]));
                 }
-                Some(out)
+                true
             }
-            Kind::PolyPressure if msg.len() >= 3 => {
-                let n = msg[1] as i32 + p.transpose;
+            Kind::PolyPressure if out.len() >= 3 => {
+                let n = out[1] as i32 + p.transpose;
                 if !(0..=127).contains(&n) {
-                    return None;
+                    return false;
                 }
                 out[1] = n as u8;
-                Some(out)
+                true
             }
-            _ => Some(out),
+            _ => true,
         }
     }
 }
@@ -298,6 +307,18 @@ mod tests {
         assert_eq!(pr.process(&[0xF0, 0x41, 0xF7], &p), None);
         assert_eq!(pr.process(&[0xB0, 1, 2], &p), None);
         assert!(pr.process(&[0xE0, 0, 64], &p).is_some());
+    }
+
+    #[test]
+    fn in_place_matches_process() {
+        let p = Processing { transpose: 7, out_channel: 3, velocity_scale: 80, pass_cc: false, ..Default::default() };
+        let mut a = Processor::new();
+        let mut b = Processor::new();
+        for m in [[0x90u8, 60, 100], [0xB0, 1, 2], [0x80, 60, 0], [0x95, 120, 50], [0xA0, 10, 3]] {
+            let mut buf = m;
+            let keep = b.process_in_place(&mut buf, &p);
+            assert_eq!(a.process(&m, &p), keep.then(|| buf.to_vec()), "{m:?}");
+        }
     }
 
     #[test]
