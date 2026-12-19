@@ -1,6 +1,6 @@
 # Built on Fedora Copr. The version comes from pyproject.toml (see .copr/Makefile);
 # the fallback below is only used for a manual rpmbuild.
-%global fallback_version 0.1.0
+%global fallback_version 0.2.0
 
 Name:           midi-bridge
 Version:        %{?pkg_version}%{!?pkg_version:%{fallback_version}}

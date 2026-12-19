@@ -12,7 +12,11 @@ srpm:
 	mkdir -p $(outdir)
 	git -C $(TOP) archive --format=tar.gz --prefix=midi-bridge-$(VERSION)/ \
 		-o $(outdir)/midi-bridge-$(VERSION).tar.gz HEAD
-	rpmbuild -bs $(TOP)/packaging/midi-bridge.spec \
+	# write the version into the spec itself, so rebuilding the source RPM
+	# (as Copr's mock does) keeps it
+	sed 's/^%global fallback_version .*/%global fallback_version $(VERSION)/' \
+		$(TOP)/packaging/midi-bridge.spec > $(outdir)/midi-bridge.spec
+	rpmbuild -bs $(outdir)/midi-bridge.spec \
 		--define "pkg_version $(VERSION)" \
 		--define "_sourcedir $(outdir)" \
 		--define "_srcrpmdir $(outdir)"
