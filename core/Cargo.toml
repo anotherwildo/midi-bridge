@@ -1,6 +1,6 @@
 [package]
 name = "midi-bridge-core"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 license = "MIT"
 description = "MIDI Bridge's routes and message processing (channel filter/remap, transpose, velocity, message filters), on raw MIDI bytes. Pure Rust: used by the MIDI Bridge app (through Python bindings), Ouroboros Studio, and Mac/iOS versions."
