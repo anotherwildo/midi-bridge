@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox,
 
 from .model import APP_ID, APP_NAME, PortRef, Processing, Route, Settings
 from .support import add_support_actions
+from .tutor import add_tutor_action
 
 HERE = Path(__file__).resolve().parent
 ICON_PATH = HERE / "icons" / "midi-bridge.svg"
@@ -339,6 +340,7 @@ class MainWindow(QMainWindow):
             "so they can be filtered, remapped and transposed.</p>"
             f"<p>Settings: {self.settings.path}</p>"))
         helpm.addAction(about)
+        add_tutor_action(helpm, self, APP_NAME, "midibridge", "midi-bridge")
         add_support_actions(helpm, self, APP_NAME)
 
     def _build_tray(self):
