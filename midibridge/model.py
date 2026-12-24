@@ -8,7 +8,9 @@ import uuid
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-APP_NAME = "MIDI Bridge"
+APP_NAME = "Ouroboros MIDI Bridge"
+# what other programs see as its MIDI name; saved connections depend on it
+MIDI_NAME = "MIDI Bridge"
 APP_ID = "midi-bridge"
 
 

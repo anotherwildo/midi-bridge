@@ -22,19 +22,19 @@ a = Analysis(
     excludes=["tkinter", "alsa_midi", "PIL", "pytest"],
 )
 pyz = PYZ(a.pure)
-exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="MIDI Bridge", console=False,
+exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="Ouroboros MIDI Bridge", console=False,
           icon=icon if os.path.exists(icon) else None)
-coll = COLLECT(exe, a.binaries, a.datas, name="MIDI Bridge")
+coll = COLLECT(exe, a.binaries, a.datas, name="Ouroboros MIDI Bridge")
 if mac:
     app = BUNDLE(
         coll,
-        name="MIDI Bridge.app",
+        name="Ouroboros MIDI Bridge.app",
         icon=icon if os.path.exists(icon) else None,
         bundle_identifier="net.williammaitland.midi-bridge",
         version=version,
         info_plist={
-            "CFBundleName": "MIDI Bridge",
-            "CFBundleDisplayName": "MIDI Bridge",
+            "CFBundleName": "Ouroboros MIDI Bridge",
+            "CFBundleDisplayName": "Ouroboros MIDI Bridge",
             "CFBundleShortVersionString": version,
             "CFBundleVersion": version,
             "NSHighResolutionCapable": True,

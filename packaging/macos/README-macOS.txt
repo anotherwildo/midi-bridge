@@ -1,8 +1,8 @@
-MIDI Bridge for macOS
-=====================
+Ouroboros MIDI Bridge for macOS
+===============================
 
 Install
-  1. Drag MIDI Bridge.app into Applications.
+  1. Drag Ouroboros MIDI Bridge.app into Applications.
   2. @FIRST_OPEN@
 
 Software synths and DAWs

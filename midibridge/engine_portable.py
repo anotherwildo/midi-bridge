@@ -16,10 +16,10 @@ import sys
 import threading
 
 from ._core import Processor
-from .model import APP_NAME, PortInfo, Route
+from .model import MIDI_NAME, PortInfo, Route
 
-OTHER_APPS = PortInfo("Other apps", APP_NAME, "Other apps", APP_NAME,
-                      f"Other programs, through the port called “{APP_NAME}”")
+OTHER_APPS = PortInfo("Other apps", MIDI_NAME, "Other apps", MIDI_NAME,
+                      f"Other programs, through the port called “{MIDI_NAME}”")
 
 
 def port_names(raw: list[str], windows: bool) -> list[str]:
@@ -71,7 +71,7 @@ class Engine:
         self._windows = sys.platform == "win32" if windows is None else windows
         self._virtual = not self._windows if virtual is None else virtual
         # these two only list the ports (making new ones every time would leak)
-        self._list_in, self._list_out = rtmidi.MidiIn(name=APP_NAME), rtmidi.MidiOut(name=APP_NAME)
+        self._list_in, self._list_out = rtmidi.MidiIn(name=MIDI_NAME), rtmidi.MidiOut(name=MIDI_NAME)
         self._live: dict[str, _Live] = {}                   # route id -> connection
         self._by_src: dict[tuple, tuple[_Live, ...]] = {}   # what each input feeds
         self._inputs: dict[tuple, object] = {}              # open devices, by address
@@ -80,9 +80,9 @@ class Engine:
         self._own_in = None
         if self._virtual:
             self._own_in = self._new_input(OTHER_APPS.addr)
-            self._own_in.open_virtual_port(APP_NAME)
-            own_out = rtmidi.MidiOut(name=APP_NAME)
-            own_out.open_virtual_port(APP_NAME)
+            self._own_in.open_virtual_port(MIDI_NAME)
+            own_out = rtmidi.MidiOut(name=MIDI_NAME)
+            own_out.open_virtual_port(MIDI_NAME)
             self._outputs[OTHER_APPS.addr] = _Output(own_out)
 
     # ------------------------------------------------------------ ports
@@ -94,18 +94,18 @@ class Engine:
         def infos(kind, lister):
             own = [OTHER_APPS] if self._virtual else []
             return own + [PortInfo(kind, n, n, n, n) for n in self._names(lister)
-                          if not (self._virtual and n == APP_NAME)]
+                          if not (self._virtual and n == MIDI_NAME)]
         return infos("in", self._list_in), infos("out", self._list_out)
 
     def _new_input(self, addr):
-        dev = self._rt.MidiIn(name=APP_NAME)
+        dev = self._rt.MidiIn(name=MIDI_NAME)
         dev.ignore_types(sysex=False, timing=False, active_sense=False)
         dev.set_callback(lambda event, _data=None: self._received(addr, event[0]))
         return dev
 
     def _open(self, dev, lister, addr) -> object:
         try:
-            dev.open_port(self._names(lister).index(addr[1]), APP_NAME)
+            dev.open_port(self._names(lister).index(addr[1]), MIDI_NAME)
             return dev
         except Exception:
             dev.delete()
@@ -118,7 +118,7 @@ class Engine:
     def _output(self, addr) -> _Output:
         if addr not in self._outputs:
             self._outputs[addr] = _Output(
-                self._open(self._rt.MidiOut(name=APP_NAME), self._list_out, addr))
+                self._open(self._rt.MidiOut(name=MIDI_NAME), self._list_out, addr))
         return self._outputs[addr]
 
     # ----------------------------------------------------------- routes

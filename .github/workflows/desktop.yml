@@ -68,26 +68,26 @@ jobs:
           set -e
           ver=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -1)
           mkdir -p dist/image
-          ditto "dist/MIDI Bridge.app" "dist/image/MIDI Bridge.app"
-          packaging/macos/sign.sh "dist/image/MIDI Bridge.app"
-          codesign --verify --deep --strict "dist/image/MIDI Bridge.app"
+          ditto "dist/Ouroboros MIDI Bridge.app" "dist/image/Ouroboros MIDI Bridge.app"
+          packaging/macos/sign.sh "dist/image/Ouroboros MIDI Bridge.app"
+          codesign --verify --deep --strict "dist/image/Ouroboros MIDI Bridge.app"
           ln -s /Applications dist/image/Applications
           cp LICENSE dist/image/LICENSE.txt
           if [ -n "$APPLE_CERT_P12" ]; then first="Open the app. It's signed and notarized, so macOS only asks you to confirm."
           else first="Open the app once, then go to System Settings > Privacy \\& Security and click Open Anyway (it isn't notarized yet)."; fi
           sed "s/@FIRST_OPEN@/$first/" packaging/macos/README-macOS.txt > "dist/image/Read me.txt"
-          dmg="dist/MIDI-Bridge-$ver-macOS-$ARCH.dmg"
-          hdiutil create -volname "MIDI Bridge $ver" -srcfolder dist/image -ov -format UDZO "$dmg"
+          dmg="dist/Ouroboros-MIDI-Bridge-$ver-macOS-$ARCH.dmg"
+          hdiutil create -volname "Ouroboros MIDI Bridge $ver" -srcfolder dist/image -ov -format UDZO "$dmg"
           if [ -n "$APPLE_CERT_P12" ]; then packaging/macos/sign.sh "$dmg"; fi
           echo "DMG=$dmg" >> "$GITHUB_ENV"
       - name: The app in the disk image works
         run: |
           hdiutil attach "$DMG" -mountpoint "$RUNNER_TEMP/image" -nobrowse
           ls -la "$RUNNER_TEMP/image"
-          "$RUNNER_TEMP/image/MIDI Bridge.app/Contents/MacOS/MIDI Bridge" --selftest
+          "$RUNNER_TEMP/image/Ouroboros MIDI Bridge.app/Contents/MacOS/Ouroboros MIDI Bridge" --selftest
           hdiutil detach "$RUNNER_TEMP/image" -force || true    # it can still be busy; that is fine
           # it opens, stays open, and quits when macOS asks it to
-          "dist/image/MIDI Bridge.app/Contents/MacOS/MIDI Bridge" > gui.log 2>&1 &
+          "dist/image/Ouroboros MIDI Bridge.app/Contents/MacOS/Ouroboros MIDI Bridge" > gui.log 2>&1 &
           pid=$!
           sleep 10
           kill -0 $pid 2>/dev/null || { cat gui.log; echo "::error::it closed by itself"; exit 1; }
@@ -98,7 +98,7 @@ jobs:
           echo "opened and quit"
       - uses: actions/upload-artifact@v4
         with:
-          name: MIDI-Bridge-macOS-${{ matrix.arch }}
+          name: Ouroboros-MIDI-Bridge-macOS-${{ matrix.arch }}
           path: ${{ env.DMG }}
 
   windows:
@@ -139,7 +139,7 @@ jobs:
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
           & $iscc "/DVersion=$ver" packaging\desktop\midi-bridge.iss
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          "SETUP=dist/MIDI-Bridge-$ver-Windows-Setup.exe" >> $env:GITHUB_ENV
+          "SETUP=dist/Ouroboros-MIDI-Bridge-$ver-Windows-Setup.exe" >> $env:GITHUB_ENV
       - name: Install it, check it, uninstall it
         run: |
           function Run($file, $arguments) {
@@ -148,26 +148,26 @@ jobs:
             if ($p.ExitCode) { throw "$file $arguments failed: $($p.ExitCode)" }
           }
           Run $env:SETUP "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART"
-          $app = "$env:ProgramFiles\MIDI Bridge\MIDI Bridge.exe"
+          $app = "$env:ProgramFiles\Ouroboros MIDI Bridge\Ouroboros MIDI Bridge.exe"
           if (-not (Test-Path $app)) { throw "missing $app" }
           try { Run $app "--selftest selftest.txt" } finally { Get-Content selftest.txt }
           # it opens with real MIDI and stays open
           $p = Start-Process $app -PassThru
           Start-Sleep 10
           if ($p.HasExited) { throw "it closed by itself" }
-          if ($p.MainWindowTitle -ne "MIDI Bridge") { throw "unexpected window: $($p.MainWindowTitle)" }
+          if ($p.MainWindowTitle -ne "Ouroboros MIDI Bridge") { throw "unexpected window: $($p.MainWindowTitle)" }
           $p.Kill(); $p.WaitForExit()
           # uninstalling takes "Start at login" with it
           $run = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
           if (-not (Test-Path $run)) { New-Item $run | Out-Null }
-          Set-ItemProperty $run "MIDI Bridge" "test"
-          Start-Process "$env:ProgramFiles\MIDI Bridge\unins000.exe" -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES" -Wait
+          Set-ItemProperty $run "Ouroboros MIDI Bridge" "test"
+          Start-Process "$env:ProgramFiles\Ouroboros MIDI Bridge\unins000.exe" -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES" -Wait
           Start-Sleep 5
           if (Test-Path $app) { throw "the app is still there" }
-          if ((Get-Item $run).GetValue("MIDI Bridge")) { throw "Start at login is still there" }
+          if ((Get-Item $run).GetValue("Ouroboros MIDI Bridge")) { throw "Start at login is still there" }
       - uses: actions/upload-artifact@v4
         with:
-          name: MIDI-Bridge-Windows
+          name: Ouroboros-MIDI-Bridge-Windows
           path: ${{ env.SETUP }}
 
   release:
@@ -179,7 +179,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: MIDI-Bridge-*
+          pattern: Ouroboros-MIDI-Bridge-*
           merge-multiple: true
           path: out
       - name: Attach to the release
