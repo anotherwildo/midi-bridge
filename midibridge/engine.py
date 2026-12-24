@@ -16,7 +16,7 @@ import threading
 from alsa_midi import (ALSAError, ControlChangeEvent, MidiBytesEvent, PortCaps,
                        PortType, SequencerClient)
 
-from .model import APP_NAME, PortInfo, Route
+from .model import MIDI_NAME, PortInfo, Route
 from .transform import Processor, process
 
 IN_CAPS = PortCaps.WRITE | PortCaps.SUBS_WRITE
@@ -39,7 +39,7 @@ class _Processed:
 
 class Engine:
     def __init__(self):
-        self.client = SequencerClient(APP_NAME)
+        self.client = SequencerClient(MIDI_NAME)
         self._lock = threading.RLock()
         self.monitor = self.client.create_port(
             "monitor", IN_CAPS | HIDDEN, APP_TYPE)

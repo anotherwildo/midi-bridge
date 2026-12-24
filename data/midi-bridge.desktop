@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=MIDI Bridge
+Name=Ouroboros MIDI Bridge
 GenericName=MIDI Router
 Comment=Connect MIDI controllers to synths
 Exec=midi-bridge

@@ -1,4 +1,4 @@
-# MIDI Bridge
+# Ouroboros MIDI Bridge
 
 A small desktop app for Linux, macOS and Windows that connects MIDI devices, for
 example a MIDI controller to a synth. It's built with Qt (PySide6). On Linux it
@@ -32,9 +32,9 @@ runs on any distro that has ALSA or PipeWire.
 Download it from the [latest release](https://github.com/anotherwildo/midi-bridge/releases)
 that has a Mac or Windows file:
 
-- **Mac:** `MIDI-Bridge-…-macOS-Apple-Silicon.dmg` (M1 or later) or
-  `MIDI-Bridge-…-macOS-Intel.dmg`. Open it and drag MIDI Bridge to Applications.
-- **Windows 10 or 11:** run `MIDI-Bridge-…-Windows-Setup.exe`.
+- **Mac:** `Ouroboros-MIDI-Bridge-…-macOS-Apple-Silicon.dmg` (M1 or later) or
+  `Ouroboros-MIDI-Bridge-…-macOS-Intel.dmg`. Open it and drag Ouroboros MIDI Bridge to Applications.
+- **Windows 10 or 11:** run `Ouroboros-MIDI-Bridge-…-Windows-Setup.exe`.
 
 Until the downloads are signed, your system warns you the first time:
 

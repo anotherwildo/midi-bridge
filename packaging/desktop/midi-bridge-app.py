@@ -45,7 +45,7 @@ def selftest() -> int:
     win.quit()
     app.aboutToQuit.emit()           # waits for the tutor's check
     bad = [k for k, ok in checks.items() if not ok]
-    say(f"MIDI Bridge {__version__}: " + (f"FAILED: {', '.join(bad)}" if bad else "all good"))
+    say(f"Ouroboros MIDI Bridge {__version__}: " + (f"FAILED: {', '.join(bad)}" if bad else "all good"))
     return 1 if bad else 0
 
 
