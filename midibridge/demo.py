@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import random
 
-from .engine import PortInfo
+from .model import PortInfo
 
 
 class DemoEngine:

@@ -12,34 +12,17 @@ the ALSA sequencer.
 from __future__ import annotations
 
 import threading
-from dataclasses import dataclass
 
 from alsa_midi import (ALSAError, ControlChangeEvent, MidiBytesEvent, PortCaps,
                        PortType, SequencerClient)
 
-from .model import APP_NAME, PortRef, Route
+from .model import APP_NAME, PortInfo, Route
 from .transform import Processor, process
 
 IN_CAPS = PortCaps.WRITE | PortCaps.SUBS_WRITE
 OUT_CAPS = PortCaps.READ | PortCaps.SUBS_READ
 HIDDEN = PortCaps.NO_EXPORT
 APP_TYPE = PortType.MIDI_GENERIC | PortType.APPLICATION
-
-
-@dataclass(frozen=True)
-class PortInfo:
-    client_id: int
-    port_id: int
-    client: str
-    port: str
-
-    @property
-    def addr(self) -> tuple[int, int]:
-        return (self.client_id, self.port_id)
-
-    @property
-    def ref(self) -> PortRef:
-        return PortRef(self.client, self.port)
 
 
 class _Processed:

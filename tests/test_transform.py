@@ -1,9 +1,12 @@
 """The app's processed routes, through midi-bridge-core (the compiled
 midibridge._core module). The same cases are tested in Rust in core/src/lib.rs."""
-from alsa_midi import MidiBytesEvent
+import pytest
 
-from midibridge.model import PortRef, Processing, Route, Settings
-from midibridge.transform import Processor, process
+pytest.importorskip("alsa_midi")          # Linux only; test_portable.py has the others
+from alsa_midi import MidiBytesEvent  # noqa: E402
+
+from midibridge.model import PortRef, Processing, Route, Settings  # noqa: E402
+from midibridge.transform import Processor, process  # noqa: E402
 
 
 def run(msg, p, proc=None):

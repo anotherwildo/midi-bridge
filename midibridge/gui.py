@@ -1,11 +1,10 @@
 """Qt (PySide6) user interface – looks native under KDE Plasma."""
 from __future__ import annotations
 
-import os
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QSize, Qt, QTimer
+from PySide6.QtCore import QEvent, QSize, Qt, QTimer
 from PySide6.QtGui import (QAction, QActionGroup, QColor, QIcon, QPainter,
                            QPalette, QPixmap)
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox,
@@ -17,14 +16,15 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox,
                                QSplitter, QSystemTrayIcon, QTableWidget,
                                QTableWidgetItem, QVBoxLayout, QWidget)
 
+from . import autostart
 from .model import APP_ID, APP_NAME, PortRef, Processing, Route, Settings
 from .support import add_support_actions
 from .tutor import add_tutor_action
 
 HERE = Path(__file__).resolve().parent
 ICON_PATH = HERE / "icons" / "midi-bridge.svg"
-AUTOSTART = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") \
-    / "autostart" / f"{APP_ID}.desktop"
+LINUX = sys.platform.startswith("linux")
+MAC = sys.platform == "darwin"
 
 
 def app_icon() -> QIcon:
@@ -315,7 +315,7 @@ class MainWindow(QMainWindow):
         self.tray_act.setChecked(self.settings.minimize_to_tray)
         self.tray_act.toggled.connect(self._set_tray_pref)
         self.autostart_act = QAction("Start at login (hidden in tray)", self, checkable=True)
-        self.autostart_act.setChecked(AUTOSTART.exists())
+        self.autostart_act.setChecked(autostart.enabled())
         self.autostart_act.toggled.connect(self._set_autostart)
         opts.addAction(self.tray_act)
         opts.addAction(self.autostart_act)
@@ -323,7 +323,7 @@ class MainWindow(QMainWindow):
         theme_menu = opts.addMenu("&Theme")
         group = QActionGroup(self)
         for key, text in (("dark", "Dark"), ("light", "Light"),
-                          ("system", "Follow system (KDE colour scheme)")):
+                          ("system", "Follow system (KDE colour scheme)" if LINUX else "Follow system")):
             a = QAction(text, self, checkable=True)
             a.setChecked(self.settings.theme == key)
             a.triggered.connect(lambda _=False, k=key: self._set_theme(k))
@@ -334,10 +334,13 @@ class MainWindow(QMainWindow):
         about = QAction(QIcon.fromTheme("help-about"), f"About {APP_NAME}", self)
         about.triggered.connect(lambda: QMessageBox.about(
             self, APP_NAME,
-            f"<h3>{APP_NAME}</h3><p>Connect MIDI controllers to synths on Linux.</p>"
-            "<p><b>Direct</b> connections are routed by ALSA/PipeWire with no "
-            "added latency. <b>Processed</b> connections pass through this app "
-            "so they can be filtered, remapped and transposed.</p>"
+            f"<h3>{APP_NAME}</h3><p>Connect MIDI controllers to synths.</p>"
+            + ("<p><b>Direct</b> connections are routed by ALSA/PipeWire with no "
+               "added latency. <b>Processed</b> connections pass through this app "
+               "so they can be filtered, remapped and transposed.</p>" if LINUX else
+               "<p><b>Direct</b> connections pass everything on unchanged. "
+               "<b>Processed</b> connections can be filtered, remapped and "
+               "transposed.</p>") +
             f"<p>Settings: {self.settings.path}</p>"))
         helpm.addAction(about)
         add_tutor_action(helpm, self, APP_NAME, "midibridge", "midi-bridge")
@@ -355,8 +358,9 @@ class MainWindow(QMainWindow):
         menu.addSeparator()
         menu.addAction("Quit", self.quit)
         self.tray.setContextMenu(menu)
-        self.tray.activated.connect(
-            lambda r: self._toggle_visible() if r == QSystemTrayIcon.Trigger else None)
+        if not MAC:            # a click opens the menu there
+            self.tray.activated.connect(
+                lambda r: self._toggle_visible() if r == QSystemTrayIcon.Trigger else None)
         self.tray.show()
 
     # ---------------------------------------------------------- ports
@@ -374,7 +378,7 @@ class MainWindow(QMainWindow):
         for p in ports:
             it = QListWidgetItem(p.ref.label)
             it.setData(Qt.UserRole, p.ref)
-            it.setToolTip(f"{p.client}  (ALSA {p.client_id}:{p.port_id})")
+            it.setToolTip(p.tip)
             lst.addItem(it)
             if p.ref.key == keep:
                 lst.setCurrentItem(it)
@@ -562,14 +566,7 @@ class MainWindow(QMainWindow):
         self.settings.save()
 
     def _set_autostart(self, on: bool):
-        if on:
-            AUTOSTART.parent.mkdir(parents=True, exist_ok=True)
-            AUTOSTART.write_text(
-                "[Desktop Entry]\nType=Application\n"
-                f"Name={APP_NAME}\nExec={APP_ID} --hidden\nIcon={APP_ID}\n"
-                "X-GNOME-Autostart-enabled=true\n")
-        elif AUTOSTART.exists():
-            AUTOSTART.unlink()
+        autostart.set_enabled(on)
 
     def closeEvent(self, e):
         if not self._quitting and self.tray and self.settings.minimize_to_tray:
@@ -592,9 +589,20 @@ class MainWindow(QMainWindow):
         QApplication.quit()
 
 
+class App(QApplication):
+    """When macOS or Windows asks the app to quit (logging out, or Quit in the Dock),
+    it quits, rather than hiding in the tray and holding the logout up."""
+    win = None                 # set on those systems only
+
+    def event(self, ev) -> bool:
+        if ev.type() == QEvent.Quit and self.win:
+            self.win.quit()
+        return super().event(ev)
+
+
 def main(argv=None) -> int:
     argv = list(sys.argv if argv is None else argv)
-    app = QApplication(argv)
+    app = App(argv)
     app.setApplicationName(APP_NAME)
     app.setDesktopFileName(APP_ID)
     app.setWindowIcon(app_icon())
@@ -605,13 +613,17 @@ def main(argv=None) -> int:
         engine = DemoEngine()
     else:
         try:
-            from .engine import Engine
+            if LINUX:
+                from .engine import Engine
+            else:
+                from .engine_portable import Engine
             engine = Engine()
         except Exception as e:  # noqa: BLE001
             QMessageBox.critical(None, APP_NAME,
                                  "Could not open the ALSA sequencer.\n\n"
                                  f"{e}\n\nIs the snd-seq kernel module loaded "
-                                 "and PipeWire/ALSA running?")
+                                 "and PipeWire/ALSA running?" if LINUX else
+                                 f"Could not start MIDI.\n\n{e}")
             return 1
 
     settings = Settings.load()
@@ -620,4 +632,10 @@ def main(argv=None) -> int:
     hidden = "--hidden" in argv or win.settings.start_hidden
     if not (hidden and win.tray):
         win.show()
+    if not LINUX:
+        app.win = win
+    if MAC:
+        # a click on the Dock icon brings the window back (not while starting hidden)
+        QTimer.singleShot(3000 if hidden else 0, win, lambda: app.applicationStateChanged.connect(
+            lambda st: win.show() if st == Qt.ApplicationActive and not win.isVisible() else None))
     return app.exec()

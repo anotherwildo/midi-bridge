@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import uuid
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -12,8 +13,15 @@ APP_ID = "midi-bridge"
 
 
 def config_dir() -> Path:
-    base = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
-    path = Path(base) / APP_ID
+    if os.environ.get("XDG_CONFIG_HOME"):
+        base = Path(os.environ["XDG_CONFIG_HOME"])
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library" / "Application Support"
+    elif sys.platform == "win32":
+        base = Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming")
+    else:
+        base = Path.home() / ".config"
+    path = base / APP_ID
     path.mkdir(parents=True, exist_ok=True)
     return path
 
@@ -34,6 +42,28 @@ class PortRef:
         if self.port.startswith(self.client):
             return self.port
         return f"{self.client} – {self.port}"
+
+
+@dataclass(frozen=True)
+class PortInfo:
+    """A port that's there now, as the engines list it."""
+    client_id: int | str       # with port_id, the engine's own address for the port
+    port_id: int | str
+    client: str
+    port: str
+    about: str = ""            # for the tooltip
+
+    @property
+    def addr(self) -> tuple:
+        return (self.client_id, self.port_id)
+
+    @property
+    def ref(self) -> PortRef:
+        return PortRef(self.client, self.port)
+
+    @property
+    def tip(self) -> str:
+        return self.about or f"{self.client}  (ALSA {self.client_id}:{self.port_id})"
 
 
 @dataclass
@@ -59,7 +89,7 @@ class Processing:
 class Route:
     source: PortRef
     dest: PortRef
-    mode: str = "direct"       # "direct" (kernel routing) or "processed"
+    mode: str = "direct"       # "direct" (passed on unchanged) or "processed"
     enabled: bool = True
     processing: Processing = field(default_factory=Processing)
     id: str = field(default_factory=lambda: uuid.uuid4().hex[:8])
@@ -96,14 +126,14 @@ class Settings:
             "routes": [asdict(r) for r in self.routes],
         }
         tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(data, indent=2))
+        tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
         tmp.replace(self.path)
 
     @classmethod
     def load(cls) -> "Settings":
         s = cls()
         try:
-            data = json.loads(s.path.read_text())
+            data = json.loads(s.path.read_text(encoding="utf-8"))
         except (FileNotFoundError, json.JSONDecodeError):
             return s
         s.minimize_to_tray = data.get("minimize_to_tray", True)
