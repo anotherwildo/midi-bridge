@@ -1,9 +1,8 @@
 # MIDI Bridge
 
-A small desktop app for Linux that connects MIDI devices, for example a MIDI
-controller to a synth. It's built with Qt (PySide6), so it looks native on KDE
-Plasma. It was written for Fedora 45 but runs on any distro that has ALSA or
-PipeWire.
+A small desktop app for Linux, macOS and Windows that connects MIDI devices, for
+example a MIDI controller to a synth. It's built with Qt (PySide6). On Linux it
+runs on any distro that has ALSA or PipeWire.
 
 ![screenshot](docs/screenshot.png)
 
@@ -12,8 +11,9 @@ PipeWire.
 - **Connect anything to anything.** Pick an input (controller, keyboard, pad)
   and an output (hardware synth, FluidSynth/Qsynth, Surge XT, Vital…), then
   press **Connect**.
-- **Direct connections** are routed by the kernel (ALSA sequencer), the same
-  way `aconnect` does it. This adds no latency.
+- **Direct connections** pass everything on unchanged. On Linux the kernel routes
+  them (ALSA sequencer), the same way `aconnect` does, which adds no latency. On
+  macOS and Windows they go through the app.
 - **Processed connections** go through the app, so you can:
   - listen on one channel only, or move everything to a different channel
   - transpose by up to ±4 octaves
@@ -22,11 +22,36 @@ PipeWire.
     or SysEx
   - a note-off always matches its note-on, even if you change settings while
     a key is held, so notes don't get stuck
-- **Survives re-plugging and reboots.** Connections are saved by device name,
-  not by ALSA number. They show *Waiting for device…* when a device is
+- **Survives re-plugging and reboots.** Connections are saved by device name. They show *Waiting for device…* when a device is
   unplugged and reconnect on their own when it comes back.
 - An activity light for each connection, a **Panic** button (all notes off),
   a system tray icon and an optional start at login.
+
+## Install on macOS or Windows
+
+Download it from the [latest release](https://github.com/anotherwildo/midi-bridge/releases)
+that has a Mac or Windows file:
+
+- **Mac:** `MIDI-Bridge-…-macOS-Apple-Silicon.dmg` (M1 or later) or
+  `MIDI-Bridge-…-macOS-Intel.dmg`. Open it and drag MIDI Bridge to Applications.
+- **Windows 10 or 11:** run `MIDI-Bridge-…-Windows-Setup.exe`.
+
+Until the downloads are signed, your system warns you the first time:
+
+- **Mac:** open MIDI Bridge once, then go to **System Settings > Privacy & Security**
+  and click **Open Anyway**.
+- **Windows:** click **More info**, then **Run anyway**.
+
+**Software synths and DAWs on a Mac:** some don't make MIDI ports of their own. Connect
+your keyboard to **Other apps – MIDI Bridge**, then choose **MIDI Bridge** as the MIDI
+input in that program. It works the other way too, from a program to a hardware synth.
+
+**On Windows:**
+
+- Apps can't make MIDI ports, so to reach a software synth or DAW, make a port in a
+  virtual MIDI cable program such as loopMIDI. It then shows up in both lists.
+- Many devices can only be used by one program at a time. If a connection says
+  *another program is using it*, close that program or turn the device off in its settings.
 
 ## Install from the download (Fedora, Debian/Ubuntu or Arch)
 
@@ -56,14 +81,16 @@ python3 -m midibridge --demo   # fake devices, to try the interface
 
 ## Notes
 
-- **The synth has to offer an ALSA MIDI port.** Hardware synths always do.
+- **On Linux, the synth has to offer an ALSA MIDI port.** Hardware synths always do.
   FluidSynth/Qsynth, Surge XT, ZynAddSubFX, Yoshimi and most other standalone
   synths do too (check their MIDI settings for "ALSA"). A program that only has
   JACK MIDI ports won't show up in the list. Use qpwgraph for those.
-- Closing the window keeps the app running in the tray, and your connections
+- Closing the window keeps the app running in the tray (the menu bar on a Mac), and your connections
   stay active. Choose **File → Quit** to stop. Quitting removes the
   connections the app made.
-- Settings are saved in `~/.config/midi-bridge/routes.json`.
+- Settings are saved in `~/.config/midi-bridge/routes.json` on Linux,
+  `~/Library/Application Support/midi-bridge` on a Mac and `%APPDATA%\midi-bridge` on
+  Windows.
 
 ## Development
 
@@ -79,7 +106,8 @@ code. `python/` builds it into the `midibridge._core` module. Ouroboros
 Studio's MIDI page uses the same crate, so both route MIDI the same way, and it
 builds on macOS and iOS too.
 
-`midibridge/engine.py` (ALSA), `midibridge/transform.py` (hands each message to
+`midibridge/engine.py` (ALSA on Linux), `midibridge/engine_portable.py` (RtMidi on
+macOS and Windows), `midibridge/transform.py` (hands each message to
 the core), `midibridge/gui.py` (Qt) and `midibridge/model.py` (saved routes).
 
 ## License
@@ -118,6 +146,8 @@ doesn't shadow the packaged one.
 1. Bump `version` in `pyproject.toml` and add an entry to `%changelog` in
    `packaging/midi-bridge.spec`.
 2. Commit, then tag and push: `git tag vX.Y.Z && git push origin main vX.Y.Z`.
+3. Publish a release for the tag on GitHub. The **macOS and Windows** workflow builds the
+   Mac disk images and the Windows installer and attaches them.
 
 The **Copr release** workflow checks the tag matches `pyproject.toml` and starts a build in
 the `anotherwildo/apps` Copr project. The **RPM build** workflow test-builds and installs
