@@ -1,6 +1,6 @@
 # Built on Fedora Copr. The version comes from pyproject.toml (see .copr/Makefile);
 # the fallback below is only used for a manual rpmbuild.
-%global fallback_version 0.3.0
+%global fallback_version 0.4.0
 
 Name:           midi-bridge
 Version:        %{?pkg_version}%{!?pkg_version:%{fallback_version}}
@@ -56,6 +56,10 @@ export QT_QPA_PLATFORM=offscreen
 %{_datadir}/icons/hicolor/scalable/apps/midi-bridge.svg
 
 %changelog
+* Sun Dec 27 2026 anotherwildo - 0.4.0-1
+- Now called Ouroboros MIDI Bridge
+- macOS and Windows versions
+
 * Sun Dec 20 2026 anotherwildo - 0.3.0-1
 - Help › Ask the Tutor: learn MIDI Bridge with a local AI tutor through Ollama, answering
   from this app's manual (optional: it appears only while Ollama is running)
